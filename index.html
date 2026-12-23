@@ -76,7 +76,7 @@ dialog .full { grid-column: 1 / -1; }
 #lineSum { min-height: 24px; font-weight: 700; }
 .acts { display: flex; gap: 8px; }
 .acts button { flex: 1; height: 48px; border-radius: 24px; border: 1px solid #56624C; font-weight: 500; }
-.acts #ok, .acts #lOk { background: #12220A; color: #C6F279; border-color: #12220A; }
+.acts #ok, .acts #lOk, .acts #rOk { background: #12220A; color: #C6F279; border-color: #12220A; }
 #del, #lDel { height: 48px; color: #A3240F; font-weight: 500; }
 dialog :focus-visible { outline-color: #1E6A12; }
 .head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
@@ -88,6 +88,9 @@ dialog :focus-visible { outline-color: #1E6A12; }
 .pick[aria-current="true"] span { font-weight: 700; }
 .pick i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: transparent; }
 .pick[aria-current="true"] i { background: #1E6A12; }
+.copy { margin-top: 20px; padding-top: 16px; border-top: 1px solid #C9D3BD; }
+.copy p, #restore p { margin-bottom: 12px; color: #56624C; font-size: 14px; }
+#restore p { font-size: 16px; }
 .wide { width: 100%; height: 48px; margin-top: 12px; border-radius: 24px; background: #12220A; color: #C6F279; font-weight: 500; }
 details { border-bottom: 1px solid #C9D3BD; }
 summary { min-height: 60px; padding: 10px 0; display: flex; align-items: center; gap: 12px; cursor: pointer; list-style: none; }
@@ -158,6 +161,16 @@ details .acts button { height: 44px; }
   <div class="head"><h2 id="listsTitle">Mis listas</h2><button type="button" data-close>Cerrar</button></div>
   <ul id="listRows"></ul>
   <button type="button" class="wide" id="newList">Nueva lista</button>
+  <div class="copy">
+    <p id="copyNote" role="status"></p>
+    <div class="acts"><button type="button" id="backup">Guardar copia</button><button type="button" id="pickCopy">Restaurar</button></div>
+    <input type="file" id="copyFile" hidden>
+  </div>
+</dialog>
+<dialog id="restore" aria-labelledby="rTitle">
+  <h2 id="rTitle">¿Restaurar esta copia?</h2>
+  <p id="rText"></p>
+  <div class="acts"><button type="button" data-close>Cancelar</button><button type="button" id="rOk">Restaurar</button></div>
 </dialog>
 <dialog id="listEditor" aria-labelledby="lTitle">
   <h2 id="lTitle"></h2>
@@ -178,14 +191,17 @@ details .acts button { height: 44px; }
 const OLD = "lista-de-compras", KEY = "lista-de-compras-2", $ = id => document.getElementById(id);
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const load = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
-const clean = list => (Array.isArray(list) ? list.filter(it => it && typeof it.name === "string") : []);
+const clean = list => (Array.isArray(list) ? list : []).filter(it => it && typeof it.name === "string" && it.name).map(it => ({
+  name: it.name.slice(0, 200), done: !!it.done, ...(Number.isFinite(it.qty) && it.qty > 0 ? { qty: it.qty } : {}),
+  ...(typeof it.unit === "string" ? { unit: it.unit } : {}), ...(Number.isFinite(it.price) && it.price >= 0 ? { price: it.price } : {}) }));
+// savedAt: when the last copy was made
 // state: lists [{ id, name, items }], current (an id), history [{ id, at (ms), list (its name), items }], the newest first
-function read() {
-  const s = load(KEY);
-  const lists = (Array.isArray(s?.lists) ? s.lists : []).filter(l => l && l.id && typeof l.name === "string").map(l => ({ ...l, items: clean(l.items) }));
+const read = () => tidy(load(KEY));
+function tidy(s) {
+  const lists = (Array.isArray(s?.lists) ? s.lists : []).filter(l => l && l.id && typeof l.name === "string").map(l => ({ id: String(l.id), name: l.name, items: clean(l.items) }));
   if (!lists.length) lists.push({ id: newId(), name: "Compras", items: s ? [] : clean(load(OLD)) });
-  const history = (Array.isArray(s?.history) ? s.history : []).filter(h => h && h.id && h.at).map(h => ({ ...h, items: clean(h.items) }));
-  return { lists, current: lists.some(l => l.id === s?.current) ? s.current : lists[0].id, history };
+  const history = (Array.isArray(s?.history) ? s.history : []).filter(h => h && h.id && Number.isFinite(h.at)).map(h => ({ id: String(h.id), at: h.at, list: String(h.list ?? ""), items: clean(h.items) }));
+  return { lists, current: lists.some(l => l.id === s?.current) ? s.current : lists[0].id, history, savedAt: Number.isFinite(s?.savedAt) ? s.savedAt : null };
 }
 let state = read(), before = null, timer = 0, editing = null, editingList = null;
 const cur = () => state.lists.find(l => l.id === state.current);
@@ -296,6 +312,7 @@ $("clear").onclick = () => change(() => {
 
 $("openLists").onclick = () => {
   hideToast();
+  noteCopy();
   $("listRows").replaceChildren(...state.lists.map(l => {
     const li = el("li"), b = el("button", "", { type: "button", className: "pick" }), e = el("button", "", { type: "button", className: "edit" });
     const left = l.items.filter(it => !it.done).length;
@@ -336,6 +353,44 @@ $("lDel").onclick = () => {
     if (state.current === l.id) state.current = state.lists[0].id;
   }, "Lista borrada");
 };
+
+// COPIES. A text file with all lists and the history: shared where the phone can (Drive, mail), else downloaded.
+const APP = "lista-de-compras";
+const dayText = ms => new Date(ms).toLocaleDateString("es-CL", { day: "numeric", month: "long", year: "numeric" });
+const noteCopy = msg => { $("copyNote").textContent = msg ?? (state.savedAt ? "Última copia: " + dayText(state.savedAt) : "Aún no has guardado una copia de tus listas y tu historial."); };
+$("backup").onclick = async () => {
+  const at = Date.now(), d = new Date(at), pad = n => String(n).padStart(2, "0");
+  const file = new File([JSON.stringify({ app: APP, at, state: { ...state, savedAt: at } })], `lista-compras-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.txt`, { type: "text/plain" });
+  let shared = false;
+  if (navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); shared = true; }
+    catch (e) { if (e.name === "AbortError") return; }
+  }
+  if (!shared) {
+    const a = el("a", "", { href: URL.createObjectURL(file), download: file.name });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+  state.savedAt = at;
+  save();
+  noteCopy(shared ? "Copia enviada." : "Copia guardada en Descargas.");
+};
+let copy = null;
+$("pickCopy").onclick = () => $("copyFile").click();
+$("copyFile").onchange = async () => {
+  const file = $("copyFile").files[0];
+  if (!file) return;
+  let data = null;
+  try { data = JSON.parse(await file.text()); } catch {}
+  $("copyFile").value = "";
+  if (data?.app !== APP || !Array.isArray(data.state?.lists) || !data.state.lists.length) return noteCopy("Ese archivo no es una copia de esta app. Tus listas siguen igual.");
+  copy = tidy(data.state);
+  const n = copy.lists.length, h = copy.history.length;
+  $("rText").textContent = (Number.isFinite(data.at) ? "Es del " + dayText(data.at) + " y tiene " : "Tiene ") + n + (n === 1 ? " lista" : " listas") + " y " + h + (h === 1 ? " compra" : " compras") + " en el historial. Reemplazará todo lo que hay ahora en la app.";
+  $("lists").close();
+  $("restore").showModal();
+};
+$("rOk").onclick = () => { $("restore").close(); change(() => { state = copy; }, "Copia restaurada"); };
 
 const count = n => n + (n === 1 ? " producto" : " productos");
 $("openHist").onclick = () => {
