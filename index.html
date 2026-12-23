@@ -22,7 +22,13 @@ button { border: 0; background: none; cursor: pointer; -webkit-tap-highlight-col
 main { max-width: 560px; min-height: 100dvh; margin: 0 auto; display: flex; flex-direction: column; gap: 16px;
   padding: calc(20px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom)); }
 header { padding: 0 4px; }
-.label { display: flex; align-items: center; gap: 8px; color: var(--soft); font-size: 16px; font-weight: 400; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.label { min-width: 0; font-size: 16px; font-weight: 400; }
+.label button { max-width: 100%; min-height: 44px; display: flex; align-items: center; gap: 8px; color: var(--soft); }
+.label button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.label svg { flex: none; }
+.label .caret { width: 16px; height: 16px; }
+#openHist { flex: none; min-height: 44px; padding: 0 16px; border: 1.5px solid var(--soft); border-radius: 22px; color: var(--soft); font-size: 15px; font-weight: 500; }
 .label svg { width: 22px; height: 22px; color: var(--acc); }
 #count { font-size: 40px; line-height: 1.2; font-weight: 700; font-variant-numeric: tabular-nums; }
 #count.done { color: var(--acc); }
@@ -70,9 +76,31 @@ dialog .full { grid-column: 1 / -1; }
 #lineSum { min-height: 24px; font-weight: 700; }
 .acts { display: flex; gap: 8px; }
 .acts button { flex: 1; height: 48px; border-radius: 24px; border: 1px solid #56624C; font-weight: 500; }
-.acts #ok { background: #12220A; color: #C6F279; border-color: #12220A; }
-#del { height: 48px; color: #A3240F; font-weight: 500; }
+.acts #ok, .acts #lOk { background: #12220A; color: #C6F279; border-color: #12220A; }
+#del, #lDel { height: 48px; color: #A3240F; font-weight: 500; }
 dialog :focus-visible { outline-color: #1E6A12; }
+.head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.head h2 { margin: 0; }
+.head button { min-height: 44px; padding: 0 8px; font-weight: 500; color: #1E6A12; }
+.pick { flex: 1; min-width: 0; min-height: 56px; padding: 8px 0; display: flex; align-items: center; gap: 12px; text-align: left; }
+.pick span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pick small { flex: none; color: #56624C; font-size: 14px; }
+.pick[aria-current="true"] span { font-weight: 700; }
+.pick i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: transparent; }
+.pick[aria-current="true"] i { background: #1E6A12; }
+.wide { width: 100%; height: 48px; margin-top: 12px; border-radius: 24px; background: #12220A; color: #C6F279; font-weight: 500; }
+details { border-bottom: 1px solid #C9D3BD; }
+summary { min-height: 60px; padding: 10px 0; display: flex; align-items: center; gap: 12px; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+summary small, #histEmpty { display: block; color: #56624C; font-size: 14px; }
+summary b { flex: none; font-variant-numeric: tabular-nums; }
+summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: 0 4px; border: solid #56624C; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+details[open] summary::after { transform: rotate(225deg); }
+details li { justify-content: space-between; gap: 12px; padding: 4px 0; font-size: 15px; }
+details li span { min-width: 0; overflow-wrap: anywhere; }
+details .acts { margin: 10px 0 14px; }
+details .acts button { height: 44px; }
 .total { min-height: 60px; padding: 8px 12px 8px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 700; }
 #clear { height: 44px; padding: 0 18px; border: 1px solid var(--ps); border-radius: 22px; font-weight: 500; }
 #toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px);
@@ -87,7 +115,10 @@ dialog :focus-visible { outline-color: #1E6A12; }
 </svg>
 <main>
   <header>
-    <h1 class="label"><svg aria-hidden="true"><use href="#bag"/></svg>Compras</h1>
+    <div class="top">
+      <h1 class="label"><button id="openLists" type="button" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#bag"/></svg><span id="listName"></span><svg class="caret" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6L8 10L12 6"/></svg></button></h1>
+      <button id="openHist" type="button" aria-haspopup="dialog">Historial</button>
+    </div>
     <p id="count" aria-live="polite"></p>
   </header>
   <p id="warn" role="alert" hidden>No se pudo guardar la lista en este navegador. Si cierras la app, perderás los cambios.</p>
@@ -105,7 +136,7 @@ dialog :focus-visible { outline-color: #1E6A12; }
           <div class="big"><span>Total estimado</span><span id="sum"></span></div>
           <p id="noPrice"></p>
         </div>
-        <div class="total" id="total"><span id="bought"></span><button id="clear" type="button" aria-label="Quitar comprados">Quitar</button></div>
+        <div class="total" id="total"><span id="bought"></span><button id="clear" type="button" aria-label="Terminar compra y guardarla en el historial">Terminar</button></div>
       </div>
     </div>
     <div class="zig"></div>
@@ -123,16 +154,41 @@ dialog :focus-visible { outline-color: #1E6A12; }
     <button type="button" id="del" class="full">Borrar producto</button>
   </form>
 </dialog>
+<dialog id="lists" aria-labelledby="listsTitle">
+  <div class="head"><h2 id="listsTitle">Mis listas</h2><button type="button" data-close>Cerrar</button></div>
+  <ul id="listRows"></ul>
+  <button type="button" class="wide" id="newList">Nueva lista</button>
+</dialog>
+<dialog id="listEditor" aria-labelledby="lTitle">
+  <h2 id="lTitle"></h2>
+  <form id="listForm" autocomplete="off">
+    <label class="full">Nombre<input id="lName" maxlength="60" required placeholder="Feria, farmacia, asado…"></label>
+    <div class="acts full"><button type="button" data-close>Cancelar</button><button id="lOk">Guardar</button></div>
+    <button type="button" id="lDel" class="full">Borrar lista</button>
+  </form>
+</dialog>
+<dialog id="hist" aria-labelledby="histTitle">
+  <div class="head"><h2 id="histTitle">Historial</h2><button type="button" data-close>Cerrar</button></div>
+  <p id="histEmpty">Marca lo que compres y toca Terminar. La compra queda guardada aquí con su fecha y su total.</p>
+  <div id="histRows"></div>
+</dialog>
 <div id="toast" role="status" hidden><span id="msg"></span><button id="undo" type="button">Deshacer</button></div>
 <script>
-const KEY = "lista-de-compras", $ = id => document.getElementById(id);
-const read = () => {
-  try {
-    const saved = JSON.parse(localStorage.getItem(KEY));
-    return Array.isArray(saved) ? saved.filter(it => it && typeof it.name === "string") : [];
-  } catch { return []; }
-};
-let items = read(), before = null, timer = 0, editing = null;
+// OLD holds the single list of the first versions: it is read once and never changed.
+const OLD = "lista-de-compras", KEY = "lista-de-compras-2", $ = id => document.getElementById(id);
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const load = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
+const clean = list => (Array.isArray(list) ? list.filter(it => it && typeof it.name === "string") : []);
+// state: lists [{ id, name, items }], current (an id), history [{ id, at (ms), list (its name), items }], the newest first
+function read() {
+  const s = load(KEY);
+  const lists = (Array.isArray(s?.lists) ? s.lists : []).filter(l => l && l.id && typeof l.name === "string").map(l => ({ ...l, items: clean(l.items) }));
+  if (!lists.length) lists.push({ id: newId(), name: "Compras", items: s ? [] : clean(load(OLD)) });
+  const history = (Array.isArray(s?.history) ? s.history : []).filter(h => h && h.id && h.at).map(h => ({ ...h, items: clean(h.items) }));
+  return { lists, current: lists.some(l => l.id === s?.current) ? s.current : lists[0].id, history };
+}
+let state = read(), before = null, timer = 0, editing = null, editingList = null;
+const cur = () => state.lists.find(l => l.id === state.current);
 
 // An item: name, done and, if set, qty (1), unit ("un") and price: whole pesos for 1 unit, 1 kg or 1 litre.
 const PER = { un: "por unidad", kg: "por kg", g: "por kg", L: "por litro", ml: "por litro" };
@@ -165,14 +221,18 @@ function parseName(text) {
   return m && +m[2] > 0 ? { name: m[1], qty: +m[2], unit: "un" } : { name: text };
 }
 
+const amountOf = it => { const q = qtyOf(it), u = unitOf(it); return q === 1 && u === "un" ? "" : num(q) + (u === "un" ? (q === 1 ? " unidad" : " unidades") : " " + u); };
+const el = (tag, text, more) => Object.assign(document.createElement(tag), { textContent: text ?? "" }, more);
+
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(items)); $("warn").hidden = true; }
+  try { localStorage.setItem(KEY, JSON.stringify(state)); $("warn").hidden = true; }
   catch { $("warn").hidden = false; }
 }
 
+const PENCIL = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 16.5L4.3 12.9L13.2 4L16 6.8L7.1 15.7ZM11.4 5.8L14.2 8.6"/></svg>';
 function row(it) {
   const li = document.createElement("li"), b = document.createElement("button"), name = document.createElement("span"), title = document.createElement("em"), edit = document.createElement("button");
-  const q = qtyOf(it), u = unitOf(it), amount = q === 1 && u === "un" ? "" : num(q) + (u === "un" ? (q === 1 ? " unidad" : " unidades") : " " + u);
+  const amount = amountOf(it);
   b.type = edit.type = "button"; b.className = "item"; edit.className = "edit";
   b.setAttribute("role", "checkbox"); b.setAttribute("aria-checked", String(!!it.done));
   title.textContent = it.name;
@@ -181,7 +241,7 @@ function row(it) {
   b.append(name);
   if (hasPrice(it)) { const p = document.createElement("b"); p.textContent = money(costOf(it)); b.append(" ", p); }
   edit.setAttribute("aria-label", "Editar " + it.name);
-  edit.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 16.5L4.3 12.9L13.2 4L16 6.8L7.1 15.7ZM11.4 5.8L14.2 8.6"/></svg>';
+  edit.innerHTML = PENCIL;
   edit.onclick = () => openEditor(it);
   b.insertAdjacentHTML("afterbegin", '<i aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5L6.5 12L13 4.5"/></svg></i>');
   b.onclick = () => { it.done = !it.done; b.setAttribute("aria-checked", String(it.done)); hideToast(); save(); totals(); };
@@ -190,6 +250,8 @@ function row(it) {
 }
 
 function totals() {
+  const items = cur().items;
+  $("listName").textContent = cur().name;
   const n = items.length, got = items.filter(it => it.done).length, left = n - got;
   $("count").textContent = (left === 1 ? "Falta " : "Faltan ") + left;
   $("count").className = n && !left ? "done" : "";
@@ -206,26 +268,101 @@ function totals() {
   $("noPrice").textContent = bare + (bare === 1 ? " producto sin precio" : " productos sin precio");
 }
 
-function draw() { $("list").replaceChildren(...items.map(row)); totals(); }
+function draw() { $("list").replaceChildren(...cur().items.map(row)); totals(); }
 function hideToast() { clearTimeout(timer); $("toast").hidden = true; before = null; }
 
 $("form").onsubmit = e => {
   e.preventDefault();
   const name = $("name").value.trim();
-  if (name) { items.unshift({ ...parseName(name), done: false }); hideToast(); save(); draw(); }
+  if (name) { cur().items.unshift({ ...parseName(name), done: false }); hideToast(); save(); draw(); }
   $("name").value = "";
   $("name").focus();
 };
-function remove(gone) {
-  const old = items, k = old.filter(gone).length;
-  items = old.filter(it => !gone(it));
+// makes a change that can be undone for 7 seconds
+function change(fn, msg) {
+  const old = JSON.stringify(state);
+  fn();
   save(); draw(); hideToast();
   before = old;
-  $("msg").textContent = k + (k === 1 ? " producto quitado" : " productos quitados");
+  $("msg").textContent = msg;
   $("toast").hidden = false;
   timer = setTimeout(hideToast, 7000);
 }
-$("clear").onclick = () => remove(it => it.done);
+$("clear").onclick = () => change(() => {
+  const l = cur();
+  state.history.unshift({ id: newId(), at: Date.now(), list: l.name, items: l.items.filter(it => it.done) });
+  l.items = l.items.filter(it => !it.done);
+}, "Compra guardada");
+
+$("openLists").onclick = () => {
+  hideToast();
+  $("listRows").replaceChildren(...state.lists.map(l => {
+    const li = el("li"), b = el("button", "", { type: "button", className: "pick" }), e = el("button", "", { type: "button", className: "edit" });
+    const left = l.items.filter(it => !it.done).length;
+    b.setAttribute("aria-current", String(l.id === state.current));
+    b.append(el("i"), el("span", l.name), el("small", !l.items.length ? "Vacía" : left ? (left === 1 ? "Falta " : "Faltan ") + left : "Todo comprado"));
+    b.onclick = () => { state.current = l.id; $("lists").close(); save(); draw(); };
+    e.setAttribute("aria-label", "Editar lista " + l.name);
+    e.innerHTML = PENCIL;
+    e.onclick = () => openListEditor(l);
+    li.append(b, e);
+    return li;
+  }));
+  $("lists").showModal();
+};
+function openListEditor(l) {
+  editingList = l;
+  $("lTitle").textContent = l ? "Editar lista" : "Nueva lista";
+  $("lName").value = l?.name ?? "";
+  $("lName").setCustomValidity("");
+  $("lDel").hidden = !l || state.lists.length < 2;
+  $("lists").close();
+  $("listEditor").showModal();
+}
+$("newList").onclick = () => openListEditor(null);
+$("lName").oninput = () => $("lName").setCustomValidity($("lName").value.trim() ? "" : "Escribe un nombre");
+$("listForm").onsubmit = e => {
+  e.preventDefault();
+  const name = $("lName").value.trim();
+  if (editingList) editingList.name = name;
+  else { const l = { id: newId(), name, items: [] }; state.lists.push(l); state.current = l.id; }
+  $("listEditor").close(); save(); draw();
+};
+$("lDel").onclick = () => {
+  const l = editingList;
+  $("listEditor").close();
+  change(() => {
+    state.lists = state.lists.filter(x => x !== l);
+    if (state.current === l.id) state.current = state.lists[0].id;
+  }, "Lista borrada");
+};
+
+const count = n => n + (n === 1 ? " producto" : " productos");
+$("openHist").onclick = () => {
+  hideToast();
+  $("histEmpty").hidden = state.history.length > 0;
+  $("histRows").replaceChildren(...state.history.map(h => {
+    const d = el("details"), top = el("summary"), title = el("span"), ul = el("ul"), acts = el("div", "", { className: "acts" });
+    const when = new Date(h.at), sameYear = when.getFullYear() === new Date().getFullYear();
+    title.append(when.toLocaleDateString("es-CL", { weekday: "short", day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }) }), el("small", h.list + " · " + count(h.items.length)));
+    top.append(title);
+    if (h.items.some(hasPrice)) top.append(el("b", money(add(h.items))));
+    ul.append(...h.items.map(it => { const li = el("li"), a = amountOf(it); li.append(el("span", it.name + (a ? " · " + a : "")), el("span", hasPrice(it) ? money(costOf(it)) : "Sin precio")); return li; }));
+    const again = el("button", "Repetir", { type: "button" }), del = el("button", "Borrar", { type: "button" });
+    again.setAttribute("aria-label", "Añadir estos productos a la lista " + cur().name);
+    again.onclick = () => {
+      const have = new Set(cur().items.map(it => it.name.toLowerCase())), fresh = h.items.filter(it => !have.has(it.name.toLowerCase()));
+      $("hist").close();
+      change(() => { cur().items = [...fresh.map(it => ({ ...it, done: false })), ...cur().items]; }, fresh.length ? count(fresh.length) + (fresh.length === 1 ? " añadido" : " añadidos") : "Ya estaban en la lista");
+    };
+    del.onclick = () => { $("hist").close(); change(() => { state.history = state.history.filter(x => x !== h); }, "Compra borrada"); };
+    acts.append(again, del);
+    d.append(top, ul, acts);
+    return d;
+  }));
+  $("hist").showModal();
+};
+document.querySelectorAll("[data-close]").forEach(b => { b.onclick = () => b.closest("dialog").close(); });
 
 function openEditor(it) {
   editing = it;
@@ -253,12 +390,12 @@ $("editForm").onsubmit = e => {
   $("editor").close(); save(); draw();
 };
 $("cancel").onclick = () => $("editor").close();
-$("del").onclick = () => { const it = editing; $("editor").close(); remove(x => x === it); };
-$("undo").onclick = () => { if (before) items = before; hideToast(); save(); draw(); };
-// the same list open in another tab
-addEventListener("storage", e => { if (e.key === KEY || e.key === null) { items = read(); $("editor").close(); hideToast(); draw(); } });
+$("del").onclick = () => { const it = editing; $("editor").close(); change(() => { cur().items = cur().items.filter(x => x !== it); }, "Producto borrado"); };
+$("undo").onclick = () => { if (before) state = JSON.parse(before); hideToast(); save(); draw(); };
+// the same app open in another tab
+addEventListener("storage", e => { if (e.key === KEY || e.key === null) { state = read(); document.querySelectorAll("dialog").forEach(d => d.close()); hideToast(); draw(); } });
 
-draw();
+save(); draw();
 navigator.storage?.persist?.().catch(() => {});
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
