@@ -37,18 +37,43 @@ form { display: flex; gap: 8px; }
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='9'%3E%3Cpath d='M0 0H12V1L6 9L0 1Z'/%3E%3C/svg%3E") repeat-x;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='9'%3E%3Cpath d='M0 0H12V1L6 9L0 1Z'/%3E%3C/svg%3E") repeat-x; }
 ul { list-style: none; padding: 0; }
-.item { width: 100%; min-height: 52px; padding: 10px 18px; display: flex; align-items: center; gap: 16px; text-align: left; }
+li { display: flex; align-items: center; }
+.item { flex: 1; min-width: 0; min-height: 56px; padding: 8px 4px 8px 16px; display: flex; align-items: center; gap: 14px; text-align: left; }
 .item span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.item small, .item b { color: var(--ps); }
+.item small { display: block; font-size: 14px; }
+.item b { flex: none; font-weight: 500; font-variant-numeric: tabular-nums; }
+.edit { flex: none; width: 48px; height: 48px; margin-right: 4px; display: grid; place-items: center; color: var(--ps); }
+.edit svg { width: 20px; height: 20px; }
 .item i { flex: none; width: 24px; height: 24px; border: 2px solid var(--ps); border-radius: 50%; display: grid; place-items: center; }
 .item svg { width: 16px; height: 16px; color: var(--paper); display: none; }
-.item[aria-checked="true"] span { color: var(--ps); text-decoration: line-through; }
+.item[aria-checked="true"] em { color: var(--ps); text-decoration: line-through; }
+.item em { font-style: normal; }
 .item[aria-checked="true"] i { background: var(--pi); border-color: var(--pi); }
 .item[aria-checked="true"] svg { display: block; }
 .receipt :focus-visible { outline-color: #1E6A12; outline-offset: -3px; }
 .empty { margin: auto; padding: 32px 20px; text-align: center; color: var(--ps); }
 .empty svg { width: 120px; height: 120px; color: #1E6A12; margin-bottom: 12px; }
 .empty b { display: block; color: var(--pi); }
-.total { margin-top: auto; min-height: 60px; padding: 8px 12px 8px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 700; }
+.foot { margin-top: auto; }
+#sums { margin: 12px 18px 0; padding-top: 12px; border-top: 2px dashed var(--ps); font-variant-numeric: tabular-nums; }
+#sums div { display: flex; justify-content: space-between; gap: 12px; }
+#sums .big { font-size: 20px; font-weight: 700; }
+#sums p { color: var(--ps); font-size: 14px; }
+dialog { width: calc(100% - 32px); max-width: 480px; margin: 24px auto auto; padding: 20px; border: 0; border-radius: 20px; background: #F5FCEC; color: #12220A; color-scheme: light; max-height: calc(100dvh - 48px); overflow: auto; }
+dialog::backdrop { background: rgb(10 20 5 / .6); }
+dialog h2 { font-size: 20px; margin-bottom: 12px; }
+dialog form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; }
+dialog label { display: block; font-size: 14px; color: #56624C; min-width: 0; }
+dialog input, dialog select { display: block; width: 100%; height: 48px; margin-top: 4px; padding: 0 14px; border: 1.5px solid #56624C; border-radius: 12px; background: #FFF; color: #12220A; font: inherit; font-size: 17px; }
+dialog .full { grid-column: 1 / -1; }
+#lineSum { min-height: 24px; font-weight: 700; }
+.acts { display: flex; gap: 8px; }
+.acts button { flex: 1; height: 48px; border-radius: 24px; border: 1px solid #56624C; font-weight: 500; }
+.acts #ok { background: #12220A; color: #C6F279; border-color: #12220A; }
+#del { height: 48px; color: #A3240F; font-weight: 500; }
+dialog :focus-visible { outline-color: #1E6A12; }
+.total { min-height: 60px; padding: 8px 12px 8px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 700; }
 #clear { height: 44px; padding: 0 18px; border: 1px solid var(--ps); border-radius: 22px; font-weight: 500; }
 #toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px);
   display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 20px; border-radius: 28px; background: #12220A; color: #EEF9DF; border: 1px solid #56624C; }
@@ -74,11 +99,30 @@ ul { list-style: none; padding: 0; }
     <div class="paper">
       <ul id="list"></ul>
       <div class="empty" id="empty"><svg aria-hidden="true" style="--fill:#C6F279;--w:.9"><use href="#bag"/></svg><b>Empieza tu lista</b>Escribe arriba tu primer producto</div>
-      <div class="total" id="total"><span id="bought"></span><button id="clear" type="button">Quitar comprados</button></div>
+      <div class="foot">
+        <div id="sums">
+          <div id="cartRow"><span>En el carro</span><span id="cart"></span></div>
+          <div class="big"><span>Total estimado</span><span id="sum"></span></div>
+          <p id="noPrice"></p>
+        </div>
+        <div class="total" id="total"><span id="bought"></span><button id="clear" type="button" aria-label="Quitar comprados">Quitar</button></div>
+      </div>
     </div>
     <div class="zig"></div>
   </section>
 </main>
+<dialog id="editor" aria-labelledby="editTitle">
+  <h2 id="editTitle">Editar producto</h2>
+  <form id="editForm" autocomplete="off">
+    <label class="full">Nombre<input id="eName" maxlength="200" required></label>
+    <label>Cantidad<input id="eQty" inputmode="decimal" maxlength="9" placeholder="1"></label>
+    <label>Medida<select id="eUnit"><option value="un">unidades</option><option value="kg">kg</option><option value="g">gramos</option><option value="L">litros</option><option value="ml">ml</option></select></label>
+    <label class="full"><span id="priceLabel"></span><input id="ePrice" inputmode="numeric" maxlength="12" placeholder="Sin precio"></label>
+    <p class="full" id="lineSum" aria-live="polite"></p>
+    <div class="acts full"><button type="button" id="cancel">Cancelar</button><button id="ok">Guardar</button></div>
+    <button type="button" id="del" class="full">Borrar producto</button>
+  </form>
+</dialog>
 <div id="toast" role="status" hidden><span id="msg"></span><button id="undo" type="button">Deshacer</button></div>
 <script>
 const KEY = "lista-de-compras", $ = id => document.getElementById(id);
@@ -88,7 +132,38 @@ const read = () => {
     return Array.isArray(saved) ? saved.filter(it => it && typeof it.name === "string") : [];
   } catch { return []; }
 };
-let items = read(), before = null, timer = 0;
+let items = read(), before = null, timer = 0, editing = null;
+
+// An item: name, done and, if set, qty (1), unit ("un") and price: whole pesos for 1 unit, 1 kg or 1 litre.
+const PER = { un: "por unidad", kg: "por kg", g: "por kg", L: "por litro", ml: "por litro" };
+const money = n => "$" + Math.round(n).toLocaleString("es-CL");
+const num = n => n.toLocaleString("es-CL", { maximumFractionDigits: 3, useGrouping: false });
+const qtyOf = it => (it.qty > 0 ? it.qty : 1), unitOf = it => (Object.hasOwn(PER, it.unit) ? it.unit : "un");
+const hasPrice = it => typeof it.price === "number" && it.price >= 0;
+const costOf = it => (hasPrice(it) ? Math.round(it.price * qtyOf(it) / (["g", "ml"].includes(unitOf(it)) ? 1000 : 1)) : 0);
+const add = list => list.reduce((sum, it) => sum + costOf(it), 0);
+// "1,5" and "1.5" are one and a half; "1.500" is 1500 in grams and ml, 1.5 in the rest. Empty: 1. Not a number: NaN
+function parseQty(text, unit) {
+  let s = text.trim();
+  if (!s) return 1;
+  if (["g", "ml"].includes(unit) && /^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replaceAll(".", "");
+  return /^\d+([.,]\d+)?$/.test(s) && +s.replace(",", ".") > 0 ? +s.replace(",", ".") : NaN;
+}
+// Whole pesos: "$1.990", "1990" and "1990,50" all work. Empty: null
+function parsePrice(text) {
+  const s = text.replace(/[$\s]/g, "").replace(/[.,]\d{1,2}$/, "").replace(/[.,]/g, "");
+  return !text.trim() ? null : /^\d+$/.test(s) ? +s : NaN;
+}
+// "2 kg de papas" and "Leche x3" set the amount while typing
+function parseName(text) {
+  let m = text.match(/^(\d+(?:[.,]\d+)?)\s*(kg|gr?|lt?|ml)\s+(?:de\s+)?(\S.*)$/i);
+  if (m) {
+    const unit = { k: "kg", g: "g", l: "L", m: "ml" }[m[2][0].toLowerCase()], qty = parseQty(m[1], unit);
+    if (qty > 0) return { name: m[3][0].toUpperCase() + m[3].slice(1), qty, unit };
+  }
+  m = text.match(/^(.*\S)\s+x\s?(\d{1,3})$/i);
+  return m && +m[2] > 0 ? { name: m[1], qty: +m[2], unit: "un" } : { name: text };
+}
 
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(items)); $("warn").hidden = true; }
@@ -96,14 +171,21 @@ function save() {
 }
 
 function row(it) {
-  const li = document.createElement("li"), b = document.createElement("button"), name = document.createElement("span");
-  b.type = "button"; b.className = "item";
+  const li = document.createElement("li"), b = document.createElement("button"), name = document.createElement("span"), title = document.createElement("em"), edit = document.createElement("button");
+  const q = qtyOf(it), u = unitOf(it), amount = q === 1 && u === "un" ? "" : num(q) + (u === "un" ? (q === 1 ? " unidad" : " unidades") : " " + u);
+  b.type = edit.type = "button"; b.className = "item"; edit.className = "edit";
   b.setAttribute("role", "checkbox"); b.setAttribute("aria-checked", String(!!it.done));
-  name.textContent = it.name;
+  title.textContent = it.name;
+  name.append(title);
+  if (amount) { const s = document.createElement("small"); s.textContent = amount; name.append(" ", s); }
   b.append(name);
-  b.insertAdjacentHTML("beforeend", '<i aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5L6.5 12L13 4.5"/></svg></i>');
+  if (hasPrice(it)) { const p = document.createElement("b"); p.textContent = money(costOf(it)); b.append(" ", p); }
+  edit.setAttribute("aria-label", "Editar " + it.name);
+  edit.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 16.5L4.3 12.9L13.2 4L16 6.8L7.1 15.7ZM11.4 5.8L14.2 8.6"/></svg>';
+  edit.onclick = () => openEditor(it);
+  b.insertAdjacentHTML("afterbegin", '<i aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5L6.5 12L13 4.5"/></svg></i>');
   b.onclick = () => { it.done = !it.done; b.setAttribute("aria-checked", String(it.done)); hideToast(); save(); totals(); };
-  li.append(b);
+  li.append(b, edit);
   return li;
 }
 
@@ -115,6 +197,13 @@ function totals() {
   $("total").hidden = !n;
   $("bought").textContent = n && !left ? "Todo comprado" : got + " de " + n + (n === 1 ? " comprado" : " comprados");
   $("clear").hidden = !got;
+  const priced = items.filter(hasPrice).length, bare = n - priced;
+  $("sums").hidden = !priced;
+  $("cartRow").hidden = !got;
+  $("cart").textContent = money(add(items.filter(it => it.done)));
+  $("sum").textContent = money(add(items));
+  $("noPrice").hidden = !bare;
+  $("noPrice").textContent = bare + (bare === 1 ? " producto sin precio" : " productos sin precio");
 }
 
 function draw() { $("list").replaceChildren(...items.map(row)); totals(); }
@@ -123,22 +212,51 @@ function hideToast() { clearTimeout(timer); $("toast").hidden = true; before = n
 $("form").onsubmit = e => {
   e.preventDefault();
   const name = $("name").value.trim();
-  if (name) { items.unshift({ name, done: false }); hideToast(); save(); draw(); }
+  if (name) { items.unshift({ ...parseName(name), done: false }); hideToast(); save(); draw(); }
   $("name").value = "";
   $("name").focus();
 };
-$("clear").onclick = () => {
-  const old = items, gone = items.filter(it => it.done).length;
-  items = items.filter(it => !it.done);
+function remove(gone) {
+  const old = items, k = old.filter(gone).length;
+  items = old.filter(it => !gone(it));
   save(); draw(); hideToast();
   before = old;
-  $("msg").textContent = gone + (gone === 1 ? " producto quitado" : " productos quitados");
+  $("msg").textContent = k + (k === 1 ? " producto quitado" : " productos quitados");
   $("toast").hidden = false;
   timer = setTimeout(hideToast, 7000);
+}
+$("clear").onclick = () => remove(it => it.done);
+
+function openEditor(it) {
+  editing = it;
+  hideToast();
+  $("eName").value = it.name;
+  $("eQty").value = num(qtyOf(it));
+  $("eUnit").value = unitOf(it);
+  $("ePrice").value = hasPrice(it) ? it.price.toLocaleString("es-CL") : "";
+  check();
+  $("editor").showModal();
+}
+function check() {
+  const unit = $("eUnit").value, qty = parseQty($("eQty").value, unit), price = parsePrice($("ePrice").value);
+  $("priceLabel").textContent = "Precio " + PER[unit] + " (opcional)";
+  $("eName").setCustomValidity($("eName").value.trim() ? "" : "Escribe un nombre");
+  $("eQty").setCustomValidity(qty > 0 ? "" : "Escribe un número mayor que 0, como 2 o 1,5");
+  $("ePrice").setCustomValidity(Number.isNaN(price) ? "Escribe solo el número, como 1990" : "");
+  $("lineSum").textContent = qty > 0 && price !== null && !Number.isNaN(price) ? "Subtotal: " + money(costOf({ qty, unit, price })) : "";
+  return { name: $("eName").value.trim(), qty, unit, price };
+}
+$("editForm").oninput = check;
+$("editForm").onsubmit = e => {
+  e.preventDefault();
+  Object.assign(editing, check());
+  $("editor").close(); save(); draw();
 };
+$("cancel").onclick = () => $("editor").close();
+$("del").onclick = () => { const it = editing; $("editor").close(); remove(x => x === it); };
 $("undo").onclick = () => { if (before) items = before; hideToast(); save(); draw(); };
 // the same list open in another tab
-addEventListener("storage", e => { if (e.key === KEY || e.key === null) { items = read(); hideToast(); draw(); } });
+addEventListener("storage", e => { if (e.key === KEY || e.key === null) { items = read(); $("editor").close(); hideToast(); draw(); } });
 
 draw();
 navigator.storage?.persist?.().catch(() => {});
